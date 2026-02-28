@@ -12,10 +12,10 @@ import (
 )
 
 const (
-	header = `<!DOCTYPE>
+	header = `<!DOCTYPE >
 <html>
   <head>
-    <meta http-equiv="content-type" content="text/html; charset=utf-8">
+    <meta http-equiv="content-type" content="text/html; charset=utf-8" />
     <title>Markdown Preview Tool</title>
   </head>
   <body>
