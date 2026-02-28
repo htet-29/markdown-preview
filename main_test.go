@@ -33,8 +33,35 @@ func TestParseContent(t *testing.T) {
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Logf("expectd\n%s\n", expected)
 		t.Logf("got\n%s\n", got)
-		t.Fatalf("parseContent() mismatch (-want +got):\n%s", diff)
+		t.Errorf("parseContent() mismatch (-want +got):\n%s", diff)
 	}
+}
+
+func TestRun(t *testing.T) {
+	if err := run(inputFile); err != nil {
+		t.Fatal(err)
+	}
+
+	result, err := os.ReadFile(resultFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	expected, err := os.ReadFile(goldenFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := canoncialHTML(t, string(result))
+	want := canoncialHTML(t, string(expected))
+
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Logf("golden:\n%s\n", expected)
+		t.Logf("result:\n%s\n", result)
+		t.Errorf("Result content does not match golden file: %s", diff)
+	}
+
+	os.Remove(resultFile)
 }
 
 func canoncialHTML(t *testing.T, raw string) string {
