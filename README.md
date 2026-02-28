@@ -7,6 +7,9 @@ This is an example Markdown file to test the preview tool
 - Support for links [PragProg](https://pragprog.com)
 - Support for other features
 
+* Support for autopreview features
+* Support for shell scripting
+
 ## How to install:
 
 ```
