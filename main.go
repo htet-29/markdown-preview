@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"flag"
 	"fmt"
@@ -15,8 +16,7 @@ import (
 	"github.com/russross/blackfriday/v2"
 )
 
-const (
-	defaultTemplate = `<!DOCTYPE >
+var defaultTemplate = `<!DOCTYPE >
 <html>
   <head>
     <meta http-equiv="content-type" content="text/html; charset=utf-8" />
@@ -24,14 +24,15 @@ const (
   </head>
   <body>
 	{{ .Body }}
+	<p>Previewing {{ .MdFile }}</p>
   </body>
 </html>
 `
-)
 
 type content struct {
-	Title string
-	Body  template.HTML
+	Title  string
+	Body   template.HTML
+	MdFile string
 }
 
 func main() {
@@ -41,10 +42,22 @@ func main() {
 	tFname := flag.String("t", "", "Alternate template name")
 	flag.Parse()
 
+	// if user provide input Markdown via STDIN
+	s := bufio.NewScanner(os.Stdin)
+	s.Scan()
+	name := s.Text()
+	if *filename == "" && name != "" {
+		*filename = name
+	}
+
 	// If user did not provide input file, show usage
 	if *filename == "" {
 		flag.Usage()
 		os.Exit(1)
+	}
+
+	if *tFname == "" && os.Getenv("DEFAULT_TEMPLATE") != "" {
+		*tFname = os.Getenv("DEFAULT_TEMPLATE")
 	}
 
 	if err := run(*filename, *tFname, os.Stdout, *skipPreview); err != nil {
@@ -59,7 +72,7 @@ func run(filename string, tFname string, out io.Writer, skipPreview bool) error 
 		return err
 	}
 
-	htmlData, err := parseContent(input, tFname)
+	htmlData, err := parseContent(input, filename, tFname)
 	if err != nil {
 		return err
 	}
@@ -90,7 +103,7 @@ func run(filename string, tFname string, out io.Writer, skipPreview bool) error 
 	return preview(outName)
 }
 
-func parseContent(input []byte, tFname string) ([]byte, error) {
+func parseContent(input []byte, fName string, tFname string) ([]byte, error) {
 	// Parse the markdown file through blackfriday and bluemonday
 	// to generate a valid and safe HTML
 	output := blackfriday.Run(input)
@@ -112,8 +125,9 @@ func parseContent(input []byte, tFname string) ([]byte, error) {
 
 	// Instantiate the content type, adding the title and body
 	c := content{
-		Title: "Markdown Preview Tool",
-		Body:  template.HTML(body),
+		Title:  "Markdown Preview Tool",
+		Body:   template.HTML(body),
+		MdFile: fName,
 	}
 
 	// Create a buffer of bytes to write to file
